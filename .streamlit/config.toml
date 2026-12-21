@@ -1,0 +1,10 @@
+[theme]
+base = "dark"
+primaryColor = "#39d6b2"
+backgroundColor = "#0b121c"
+secondaryBackgroundColor = "#131e2d"
+textColor = "#e6edf7"
+font = "sans serif"
+
+[server]
+fileWatcherType = "poll"
