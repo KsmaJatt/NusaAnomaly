@@ -7,6 +7,8 @@ from plotly.subplots import make_subplots
 
 from sources import DATA, SECTORS
 
+DATA=globals().get('CLOUD_DATA',DATA)
+
 st.set_page_config(page_title='NusaAnomaly · BEI',page_icon='📡',layout='wide')
 st.html("""<style>
 .block-container{padding-top:2.4rem;max-width:1520px}
@@ -21,12 +23,13 @@ st.html('<div class="brand">Nusa<b>Anomaly</b></div><div class="kicker">BURSA EF
 
 
 @st.cache_data(max_entries=4)
-def load(name,stamp):
-    return pd.read_parquet(DATA/(name+'.parquet'))
+def load(path,stamp):
+    return pd.read_parquet(path)
 
 
 def read(name):
-    return load(name,(DATA/(name+'.parquet')).stat().st_mtime_ns)
+    path=DATA/(name+'.parquet')
+    return load(path,path.stat().st_mtime_ns)
 
 
 sources={k:t for k,t in [('yahoo','Yahoo Finance'),('archive','Arsip IDX-Dataset')] if (DATA/(k+'_scores.parquet')).exists()}
