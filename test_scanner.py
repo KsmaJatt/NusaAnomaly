@@ -46,3 +46,15 @@ def test_pages():
     for page in ['Peta sektor','Uji historis','Metode','Pemindai']:
         app.segmented_control[0].set_value(page).run()
         assert not app.exception,page
+        if page=='Uji historis':
+            for threshold in (95,99):
+                app.slider[0].set_value(threshold).run()
+                assert not app.exception
+                table=app.dataframe[0].value
+                for group,rule in [('Anomali','≥'),('Pembanding','<')]:
+                    label=f'Naik setelah 5 sesi · skor {rule} {threshold}'
+                    metric=next(m for m in app.metric if m.label==label)
+                    if group in table.index:
+                        assert float(metric.value.rstrip('%').replace(',','.'))==pytest.approx(table.loc[group,'Naik %'],abs=0.011)
+                    else:
+                        assert metric.value=='—'

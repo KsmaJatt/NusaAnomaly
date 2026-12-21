@@ -147,17 +147,41 @@ elif page=='Peta sektor':
         st.caption(f'{len(sectors)} dari 11 indeks tersedia · warna menunjukkan perubahan harian.')
 elif page=='Uji historis':
     st.subheader('Perubahan harga setelah lima sesi')
+    st.caption(f'Anomali · skor ≥ {threshold}   /   Pembanding · skor < {threshold}. '
+               'Ubah ambang skor di panel samping untuk membandingkan hasilnya.')
     past=scores[scores.Date<=day].copy()
     calendar=sorted(raw.Date[raw.Date<=day].unique())
     past=past[past.Date.isin(calendar[:-5])].dropna(subset=['forward'])
     past['Kelompok']=past.Score.ge(threshold).map({True:'Anomali',False:'Pembanding'})
     if past.empty:
-        st.info('Belum ada hasil lima sesi yang selesai pada tanggal ini.')
+        st.info('Belum ada hasil lengkap untuk lima sesi bursa. Pilih sesi perdagangan yang lebih baru.')
     else:
         stats=past.groupby('Kelompok').forward.agg(['size','mean','median',lambda x:100*(x>0).mean()])
         stats.columns=['Observasi','Rerata %','Median %','Naik %']
+        st.caption(f'Tanggal sinyal {past.Date.min():%d %b %Y} – {past.Date.max():%d %b %Y} · Hasil hingga {day:%d %b %Y}')
+        for col, label, rule in zip(st.columns(2), ['Anomali','Pembanding'], ['≥','<']):
+            returns=past.loc[past.Kelompok==label,'forward']
+            title=f'Naik setelah 5 sesi · skor {rule} {threshold}'
+            if returns.empty:
+                col.metric(title,'—')
+                col.caption('Tidak ada observasi lengkap untuk kelompok ini.')
+                continue
+            rate=stats.loc[label,'Naik %']
+            col.metric(title,f'{rate:.2f}%'.replace('.',','))
+            col.caption(f'{(returns>0).sum():,} dari {len(returns):,} observasi naik'.replace(',','.'))
+        st.write('**Naik** berarti harga penutupan pada sesi bursa kelima lebih tinggi daripada saat skor dicatat. '
+                 'Harga tidak harus naik setiap hari. Harga yang tetap ikut dihitung dalam total observasi.')
+        with st.expander('Cara membaca tabel dan grafik'):
+            st.markdown("""
+- **Observasi** adalah satu saham pada satu tanggal sinyal. Saham yang sama bisa muncul berkali-kali.
+- **Naik %** dihitung dengan membagi jumlah observasi yang naik dengan seluruh observasi lengkap dalam kelompok itu, lalu dikalikan 100. Hasil tanpa data harga atau transaksi pada sesi kelima dikeluarkan.
+- **Rerata %** adalah rata-rata perubahan harga. **Median %** adalah nilai tengah setelah perubahan diurutkan. Beberapa penurunan besar bisa membuat rerata negatif meski lebih dari separuh observasi naik.
+- **Grafik** menunjukkan median perubahan per tanggal sinyal. Jika garis hijau di atas abu-abu tetapi di bawah nol, median kelompok anomali masih negatif, dengan penurunan lebih kecil daripada pembanding.
+
+Persentase historis ini tidak memprediksi peluang naik satu saham tertentu.
+""")
         st.dataframe(stats.round(2),width='stretch')
-        st.caption('Setiap saham dan tanggal dihitung sebagai satu observasi. Periode bisa bertumpang tindih. Hasil tidak memperhitungkan biaya dan dividen.')
+        st.caption('Periode bisa bertumpang tindih. Hasil historis tidak memperhitungkan biaya dan dividen.')
         f=go.Figure()
         for label,g in past.groupby('Kelompok'):
             values=g.groupby('Date').forward.median()
