@@ -76,6 +76,26 @@ if page=='Pemindai':
     left,right=st.columns([1.15,1],gap='large')
     with left:
         st.subheader('Peringkat anomali')
+        st.caption('**Skor 99** berarti pola harga dan volume sangat tidak biasa dibanding saham lain pada sesi ini. '
+                   'Harga bisa naik atau turun. Skor 99 tidak berarti peluang naik 99%.')
+        with st.expander('Cara membaca skor dan memilih ambang'):
+            st.write(f'Pilih filter **Anomali** untuk melihat saham dengan skor minimal **{threshold}**. '
+                     'Naikkan ambang untuk mempersempit daftar. Filter tidak mengubah skor.')
+            st.write('Lihat **Δ %** untuk arah harga. **Vol. relatif** 3× berarti volume tiga kali rata-rata '
+                     '20 sesi sebelumnya. **Z** menunjukkan seberapa jauh perubahan harga menyimpang '
+                     'dari rata-ratanya selama periode itu.')
+            st.markdown("""
+Setiap metode memberi peringkat di antara saham yang lolos penyaringan pada sesi yang sama.
+Semakin tinggi persentilnya, semakin tidak biasa polanya.
+
+- **Isolation Forest** mengukur seberapa mudah pola dipisahkan dari data historis.
+- **Local Outlier Factor** mengukur seberapa terpencil pola dibanding pola historis yang paling mirip.
+- **Autoencoder** mengukur seberapa sulit model membentuk kembali pola yang diamati.
+- **Z-score absolut** mengukur besar penyimpangan perubahan harga tanpa memperhitungkan arahnya.
+
+Skor akhir adalah rata-rata empat persentil. Skor 99 tidak otomatis menempatkan saham di 1% teratas.
+Pilih baris saham untuk melihat perhitungannya di bawah grafik.
+""")
         search,filter_col=st.columns([2,1])
         q=search.text_input('Cari emiten',placeholder='Kode atau nama perusahaan',label_visibility='collapsed').strip()
         mode=filter_col.selectbox('Filter',['Semua','Anomali','Naik','Turun','Volume ≥ 3×'],label_visibility='collapsed')
@@ -108,7 +128,9 @@ if page=='Pemindai':
         f.add_trace(go.Bar(x=x,y=hist.Volume,name='Volume',marker_color=[green if v>=0 else red for v in hist.Close-hist.Previous]),2,1)
         f.update_xaxes(type='category',nticks=4)
         plot(f,293)
-        st.markdown('**Persentil tiap metode**')
+        st.markdown(f'**Skor {code} · {row.Score:.1f}**')
+        st.caption(f'Rata-rata empat persentil · ({row.IForest:.1f} + {row.LOF:.1f} + '
+                   f'{row.AE:.1f} + {row.Z:.1f}) ÷ 4 ≈ {row.Score:.1f}')
         for key,label in [('IForest','Isolation Forest'),('LOF','Local Outlier Factor'),('AE','Autoencoder'),('Z','Z-score absolut')]:
             st.progress(float(row[key])/100,text=f'{label} · {row[key]:.1f}')
 elif page=='Peta sektor':
